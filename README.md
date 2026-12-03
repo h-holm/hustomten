@@ -8,7 +8,7 @@ An English-speaking voice assistant on an Apple Silicon Mac, built on Home Assis
 
 | Part | What | Runs as | Listens on |
 |---|---|---|---|
-| Orchestration | Home Assistant 2026.11.2, Assist pipeline "Hustomten" | Container `hustomten-homeassistant` (OrbStack, host network) | port 8123, LAN |
+| Orchestration | Home Assistant 2026.12.0, Assist pipeline "Hustomten" | Container `hustomten-homeassistant` (OrbStack, host network) | port 8123, LAN |
 | Speech-to-text | `wyoming-whisper` 3.9.1 with NVIDIA Parakeet TDT 0.6B v2 (sherpa-onnx backend) | Container `hustomten-stt` | `127.0.0.1:10300` |
 | Text-to-speech | `wyoming-piper` 2.5.4, voice `en_GB-alan-medium` | Container `hustomten-tts` | `127.0.0.1:10200` |
 | LLM | Ollama 0.40.16 (Homebrew, pinned) with `qwen3.5:4b` on the MLX engine | LaunchAgent `local.hustomten.ollama` | `127.0.0.1:11434` |
@@ -41,7 +41,7 @@ Together the three containers are limited to 3.5 GiB (`mem_limit` in `compose.ya
 - **An Apple Silicon Mac** with 16 GB of memory or more. Ollama's MLX engine needs Apple Silicon, and the Ollama LaunchAgent expects Homebrew in `/opt/homebrew`. Built on a Mac Mini M4 with 16 GB that also runs a media server; tested on macOS 15.7.
 - **Homebrew**, and its Python for the scripts: `brew install python` (3.12 or later; tested with 3.15). The scripts use the standard library only.
 - **OrbStack**, set to start at login (tested with 2.2.5).
-- **Versions as tested:** Ollama 0.40.16 with `qwen3.5:4b`; Home Assistant 2026.11.2, `wyoming-whisper` 3.9.1 and `wyoming-piper` 2.5.4, pinned in `compose.yaml`. `scripts/install-ollama.sh` installs Homebrew's current Ollama, which then stays pinned (see "Upgrades").
+- **Versions as tested:** Ollama 0.40.16 with `qwen3.5:4b`; Home Assistant 2026.12.0, `wyoming-whisper` 3.9.1 and `wyoming-piper` 2.5.4, pinned in `compose.yaml`. `scripts/install-ollama.sh` installs Homebrew's current Ollama, which then stays pinned (see "Upgrades").
 - **A microphone:** the Home Assistant Companion app on a phone on the same LAN (tested on Android).
 - **Optional:** a [healthchecks.io](https://healthchecks.io) account (the free plan is enough), for an alert when the assistant stops working.
 
