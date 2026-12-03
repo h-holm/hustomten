@@ -1,0 +1,8 @@
+# Overrides for built-in Assist responses (merged over the home-assistant/intents defaults).
+language: en
+responses:
+  intents:
+    # 24-hour clock instead of the built-in 12-hour "10:47 PM". A full sentence,
+    # because Piper reads a bare "22:47" poorly.
+    HassGetCurrentTime:
+      default: "It's {{ '{:02d}:{:02d}'.format(slots.time.hour, slots.time.minute) }}."

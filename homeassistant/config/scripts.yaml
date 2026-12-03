@@ -1,0 +1,46 @@
+# Exposed to Assist so the LLM can answer questions about future weather
+# (the built-in weather intent only knows current conditions).
+get_weather_forecast:
+  alias: Get weather forecast
+  description: >-
+    Returns the daily weather forecast for home for today and the coming days (up to a week)
+    (date, condition, high and low temperature, precipitation, wind).
+    Use it for any question about the weather tomorrow, this weekend or later. Days that are not listed have no forecast yet.
+  mode: parallel
+  sequence:
+    - action: weather.get_forecasts
+      target:
+        entity_id: weather.home
+      data:
+        type: daily
+      response_variable: forecasts
+    # Pre-formatted lines ("Tomorrow (Monday 9 November): rain, high 9 °C, ...")
+    # are much easier for a small LLM than raw forecast data.
+    - variables:
+        result:
+          forecast: >-
+            {% set names = {'partlycloudy': 'partly cloudy', 'clear-night': 'clear',
+                            'lightning': 'thunderstorms', 'lightning-rainy': 'thunderstorms and rain',
+                            'pouring': 'heavy rain', 'snowy-rainy': 'sleet', 'rainy': 'rain',
+                            'snowy': 'snow', 'sunny': 'sunny', 'cloudy': 'cloudy', 'fog': 'fog',
+                            'hail': 'hail', 'windy': 'windy', 'windy-variant': 'windy and cloudy',
+                            'exceptional': 'exceptional weather'} %}
+            {# weather.home reports wind in its own unit (km/h by default); speak m/s #}
+            {% set to_ms = {'km/h': 3.6, 'mph': 2.23694, 'kn': 1.94384, 'ft/s': 3.28084}.get(
+                 state_attr('weather.home', 'wind_speed_unit'), 1) %}
+            {% set today = now().date() %}
+            {% set ns = namespace(lines=[]) %}
+            {% for d in forecasts['weather.home'].forecast[:7] %}
+              {% set t = as_local(as_datetime(d.datetime)) %}
+              {% set offset = (t.date() - today).days %}
+              {% set date = t.strftime('%A') ~ ' ' ~ t.day ~ ' ' ~ t.strftime('%B') %}
+              {% set label = {0: 'Today (' ~ date ~ ')', 1: 'Tomorrow (' ~ date ~ ')'}.get(offset, date) %}
+              {% set ns.lines = ns.lines + [label ~ ': '
+                  ~ names.get(d.condition, d.condition) ~ ', high ' ~ (d.temperature | round) | int ~ ' °C'
+                  ~ (', low ' ~ (d.templow | round) | int ~ ' °C' if d.templow is not none else '')
+                  ~ ', precipitation ' ~ (d.precipitation or 0) ~ ' mm'
+                  ~ (', wind ' ~ (d.wind_speed / to_ms) | round(1) ~ ' m/s' if d.wind_speed is not none else '')] %}
+            {% endfor %}
+            {{ ns.lines | join('\n') }}
+    - stop: Forecast retrieved
+      response_variable: result

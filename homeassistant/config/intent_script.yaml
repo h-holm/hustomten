@@ -1,0 +1,39 @@
+# Answers the forecast questions matched by custom_sentences/en/forecast.yaml,
+# without the LLM. Reuses script.get_weather_forecast, which returns one line per
+# day, e.g. "Tomorrow (Tuesday 10 November): rain, high 9 °C, low 3 °C,
+# precipitation 2.1 mm, wind 3.2 m/s", and speaks the line(s) for the day asked.
+HustomtenForecast:
+  # Sentence matching only. Without this, Home Assistant also offers the intent
+  # to the LLM as a tool, next to script.get_weather_forecast. (It is offered
+  # when one of these domains has an entity exposed to Assist; no conversation
+  # entity is exposed.)
+  platforms:
+    - conversation
+  action:
+    - action: script.get_weather_forecast
+      response_variable: result
+    - stop: Forecast retrieved
+      response_variable: result
+  speech:
+    text: >-
+      {%- set wanted = {'tomorrow': [(now() + timedelta(days=1)).strftime('%A')],
+                        'day_after': [(now() + timedelta(days=2)).strftime('%A')],
+                        'weekend': ['Saturday', 'Sunday']}.get(day, [day]) -%}
+      {%- set ns = namespace(found=[]) -%}
+      {%- for line in action_response.forecast.split('\n') -%}
+        {%- set parts = line.split(': ', 1) -%}
+        {%- for weekday in wanted if weekday in parts[0] -%}
+          {#- "Tomorrow", "Today" or the weekday, then the values with the units spelled out for Piper -#}
+          {%- set ns.found = ns.found + [parts[0].split(' ')[0] ~ ': ' ~ (parts[1]
+                | replace(' °C', ' degrees') | replace(' -', ' minus ')
+                | replace(' 1 degrees', ' 1 degree') | replace(' mm', ' millimetres')
+                | replace(' m/s', ' metres per second')
+                | replace('precipitation 0 millimetres', 'no precipitation'))] -%}
+        {%- endfor -%}
+      {%- endfor -%}
+      {%- if ns.found -%}
+        {{ ns.found | join('. ') }}.
+      {%- else -%}
+        I don't have a forecast for {{ {'tomorrow': 'tomorrow', 'day_after': 'the day after tomorrow',
+                                        'weekend': 'the weekend'}.get(day, day) }} yet.
+      {%- endif -%}

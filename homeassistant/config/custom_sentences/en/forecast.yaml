@@ -1,0 +1,40 @@
+# Forecast questions that are answered locally, without the LLM (~0.2 s instead
+# of ~2.5 s). The answer is built in intent_script.yaml. Anything that doesn't
+# match one of these patterns still goes to the LLM.
+language: en
+intents:
+  HustomtenForecast:
+    data:
+      - sentences:
+          - "(what will|how will) the weather be [like] <on_day>"
+          - "(what's|whats|what is|how's|hows|how is) the weather [like] <on_day>"
+          - "(what's|whats|what is|how's|hows|how is) the weather going to be [like] <on_day>"
+          - "(what's|whats|what is) the [weather] forecast <on_day>"
+          - "[the] [weather] forecast <on_day>"
+          - "[the] weather <on_day>"
+expansion_rules:
+  on_day: "[on|for|at] {day}"
+lists:
+  # "out" is what intent_script.yaml receives as "day": a keyword or a weekday name.
+  day:
+    values:
+      - in: "tomorrow"
+        out: "tomorrow"
+      - in: "the day after tomorrow"
+        out: "day_after"
+      - in: "[this|the] weekend"
+        out: "weekend"
+      - in: "[this] monday"
+        out: "Monday"
+      - in: "[this] tuesday"
+        out: "Tuesday"
+      - in: "[this] wednesday"
+        out: "Wednesday"
+      - in: "[this] thursday"
+        out: "Thursday"
+      - in: "[this] friday"
+        out: "Friday"
+      - in: "[this] saturday"
+        out: "Saturday"
+      - in: "[this] sunday"
+        out: "Sunday"
