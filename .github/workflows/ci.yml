@@ -11,9 +11,9 @@ permissions:
 jobs:
   lint:
     name: shellcheck and the container configs
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: shellcheck
         run: shellcheck scripts/*.sh
@@ -43,15 +43,15 @@ jobs:
 
   python:
     name: Python ${{ matrix.python }} (the scripts, the watchdog's tests)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: lint
     strategy:
       matrix:
         python: ["3.12", "3.x"] # the oldest supported version and the latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
 
@@ -72,10 +72,10 @@ jobs:
 
   macos:
     name: macOS (bash 3.2, plutil)
-    runs-on: macos-15
+    runs-on: macos-26
     needs: lint
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: The shell scripts parse with the bash 3.2 that macOS ships
         run: for f in scripts/*.sh; do /bin/bash -n "$f"; done
