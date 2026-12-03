@@ -1,0 +1,37 @@
+# Secrets
+secrets.yaml
+.ha-token
+*.env
+.env*
+!*.env.example
+
+# Home Assistant runtime state (only hand-written YAML config is versioned)
+homeassistant/config/.storage/
+homeassistant/config/.cloud/
+homeassistant/config/.cache/
+homeassistant/config/deps/
+homeassistant/config/tts/
+homeassistant/config/backups/
+homeassistant/config/*.db
+homeassistant/config/*.db-*
+homeassistant/config/*.log*
+homeassistant/config/.HA_VERSION
+homeassistant/config/.ha_run.lock
+# Home Assistant's own example blueprints (Apache-2.0), recreated when missing
+homeassistant/config/blueprints/
+
+# Piper voices and speech-to-text models (large, downloaded at runtime)
+piper/data/
+stt/data/
+models/
+*.bin
+*.gguf
+
+# Local test recordings (may contain voices)
+recordings/
+
+.DS_Store
+
+# Python bytecode
+__pycache__/
+*.pyc

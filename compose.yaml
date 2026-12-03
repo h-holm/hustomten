@@ -1,0 +1,42 @@
+# hustomten: voice assistant services, run with OrbStack.
+# Native services (Ollama) are in launchd/. See README.md.
+name: hustomten
+
+services:
+  # Speech-to-text: the official Wyoming server (same as Home Assistant's Whisper add-on).
+  # With the default --stt-library auto, English goes to NVIDIA Parakeet TDT 0.6B v2 (int8, CPU).
+  # Fallback: set WYO_WHISPER_STT_LIBRARY=faster-whisper and WYO_WHISPER_MODEL=<model>.
+  stt:
+    image: rhasspy/wyoming-whisper:3.9.1
+    container_name: hustomten-stt
+    network_mode: host # Home Assistant (also host networking) reaches it at localhost:10300
+    environment:
+      WYO_WHISPER_LANGUAGE: en
+      WYO_WHISPER_URI: tcp://127.0.0.1:10300 # localhost only: Wyoming has no authentication
+    volumes:
+      - ./stt/data:/data # downloaded models (git-ignored)
+    mem_limit: 2g
+    cpu_shares: 4096 # 4x the default weight: stays responsive when other containers saturate the CPU
+    restart: unless-stopped
+
+  # Text-to-speech: official Wyoming Piper server, British English voice "Alan".
+  tts:
+    image: rhasspy/wyoming-piper:2.5.4
+    container_name: hustomten-tts
+    network_mode: host # Home Assistant reaches it at localhost:10200
+    # The image passes --uri tcp://0.0.0.0:10200 first; the later --uri wins (localhost only).
+    command: --voice en_GB-alan-medium --uri tcp://127.0.0.1:10200
+    volumes:
+      - ./piper/data:/data # downloaded voices (git-ignored)
+    mem_limit: 512m
+    restart: unless-stopped
+
+  # Home Assistant: orchestrates the Assist voice pipeline (STT -> conversation agent -> TTS).
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.11.2
+    container_name: hustomten-homeassistant
+    network_mode: host # UI on :8123; reaches stt/tts on localhost
+    volumes:
+      - ./homeassistant/config:/config # only hand-written YAML is versioned; see .gitignore
+    mem_limit: 1g
+    restart: unless-stopped
