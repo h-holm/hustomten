@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: shellcheck and the container configs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+      - name: docker compose config
+        run: docker compose config -q
+
+      - name: Home Assistant accepts the config (check_config of the pinned image)
+        run: |
+          image=$(docker compose config --images | grep home-assistant)
+          cp -R homeassistant/config "$RUNNER_TEMP/ha-config"
+          docker run --rm --entrypoint python3 -v "$RUNNER_TEMP/ha-config:/config" "$image" \
+            -m homeassistant --script check_config --config /config
+
+      - name: The custom sentences parse
+        run: |
+          image=$(docker compose config --images | grep home-assistant)
+          docker run --rm --entrypoint python3 -v "$PWD/homeassistant/config:/config:ro" "$image" -c '
+          import glob, yaml
+          files = sorted(glob.glob("/config/custom_sentences/en/*.yaml"))
+          assert files, "no custom sentences found"
+          for f in files:
+              data = yaml.safe_load(open(f))
+              assert data["language"] == "en", f
+              assert data.get("intents") or data.get("responses"), f
+              print("ok", f)'
+
+  python:
+    name: Python ${{ matrix.python }} (the scripts, the watchdog's tests)
+    runs-on: ubuntu-24.04
+    needs: lint
+    strategy:
+      matrix:
+        python: ["3.12", "3.x"] # the oldest supported version and the latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: The Python scripts compile
+        run: |
+          python --version
+          python -I -c 'import sys; [compile(open(f).read(), f, "exec") for f in sys.argv[1:]]' \
+            scripts/*.py tests/*.py
+
+      - name: The test helpers answer --help
+        run: |
+          for f in scripts/ask.py scripts/pipeline-test.py scripts/stt-test.py scripts/tts-test.py; do
+            python -I "$f" --help > /dev/null
+          done
+
+      - name: The watchdog's unit tests
+        run: python -I tests/test_ollama_watchdog.py -v
+
+  macos:
+    name: macOS (bash 3.2, plutil)
+    runs-on: macos-15
+    needs: lint
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: The shell scripts parse with the bash 3.2 that macOS ships
+        run: for f in scripts/*.sh; do /bin/bash -n "$f"; done
+
+      - name: The rendered LaunchAgents are valid plists
+        run: |
+          for f in launchd/*.plist; do
+            out="$RUNNER_TEMP/$(basename "$f")"
+            sed -e "s|__HOME__|$HOME|g" -e "s|__REPO__|$PWD|g" "$f" > "$out"
+            plutil -lint "$out"
+            if grep -n '__[A-Z]*__' "$out"; then exit 1; fi
+          done
