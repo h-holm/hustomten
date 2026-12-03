@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Every minute: keep the LLM loaded and reload it when its prompt cache has
+  grown too large (see scripts/ollama-watchdog.py). Installed by
+  scripts/install-ollama-watchdog.sh, which replaces __HOME__ and __REPO__.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.hustomten.ollama-watchdog</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/python3</string>
+    <string>-I</string>
+    <string>__REPO__/scripts/ollama-watchdog.py</string>
+  </array>
+
+  <key>StartInterval</key>
+  <integer>60</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/hustomten/ollama-watchdog.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/hustomten/ollama-watchdog.log</string>
+</dict>
+</plist>
