@@ -160,7 +160,10 @@ def warm_up_if_needed(tail, state):
         body = {"text": text, "language": "en", "agent_id": AGENT}
         if device:
             body["device_id"] = device
-        result = ha_api.call("POST", "/api/conversation/process", body)
+        try:
+            result = ha_api.call("POST", "/api/conversation/process", body)
+        except OSError as exc:  # e.g. refused while Home Assistant starts after a login
+            result = reason(exc)
         if not isinstance(result, dict) or result.get("response", {}).get("response_type") != "action_done":
             say(f"warm-up failed (Home Assistant not ready?): {str(result)[:200]}")
             return False  # try again next minute

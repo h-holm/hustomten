@@ -85,6 +85,31 @@ class OllamaLog(unittest.TestCase):
         self.assertIsNone(wd.last_runner_start(other))
 
 
+class WarmUp(unittest.TestCase):
+    def test_home_assistant_not_up_yet(self):
+        """After a login Ollama is often up minutes before Home Assistant. A refused
+        warm-up must fail like any other, so that the run still reports its health."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        folder = Path(folder.name)
+        # warm_up_if_needed loads ha-api.py from the watchdog's own folder
+        (folder / "ha-api.py").write_text(
+            "import urllib.error\n"
+            "def call(*args):\n"
+            "    raise urllib.error.URLError(ConnectionRefusedError(61, 'Connection refused'))\n"
+        )
+        said = []
+        for name, value in [("__file__", str(folder / "ollama-watchdog.py")), ("ENV_FILE", folder / ".env"),
+                            ("STATE", folder / "state.json"), ("say", said.append)]:
+            self.addCleanup(setattr, wd, name, getattr(wd, name))
+            setattr(wd, name, value)
+        state = {}
+        self.assertFalse(wd.warm_up_if_needed(runner_line("2026-01-05T08:00:00.000+01:00", wd.MODEL), state))
+        self.assertEqual(state, {})
+        self.assertEqual(len(said), 1)
+        self.assertIn("Connection refused", said[0])
+
+
 class EnvFile(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
