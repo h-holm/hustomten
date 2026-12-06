@@ -112,7 +112,7 @@ When all of that holds, it pings the healthchecks.io check whose address is `HC_
 
 ### After a reboot or power cut
 
-Ollama and the watchdog are per-user LaunchAgents and OrbStack is a login item, so everything starts when you log in, not at boot, and the health check's pings stop until then. The containers come back through `restart: unless-stopped`. The watchdog loads and warms the model, and its log shows each part coming up (`health: …` lines, ending with `health: all checks pass again`).
+Ollama and the watchdog are per-user LaunchAgents and OrbStack is a login item, so everything starts when you log in, not at boot, and the health check's pings stop until then. The containers come back through `restart: unless-stopped`. The watchdog loads and warms the model. A part that is still down when it checks shows up in its log as a `health: …` line, followed by `health: all checks pass again` once everything answers. When every part is already up at its first check, the log shows only the model loading and warming up.
 
 ### Upgrades
 
